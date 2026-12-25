@@ -1,6 +1,20 @@
 cmake_minimum_required(VERSION 3.5)
 project(champ_base)
 
+function(link_dependencies target)
+  set(visibility "")
+  set(include_visibility PUBLIC)
+  foreach(dependency IN LISTS ARGN)
+    if(dependency MATCHES "^(PUBLIC|PRIVATE|INTERFACE)$")
+      set(visibility ${dependency})
+      set(include_visibility ${dependency})
+    else()
+      target_include_directories(${target} ${include_visibility} ${${dependency}_INCLUDE_DIRS})
+      target_link_libraries(${target} ${visibility} ${${dependency}_TARGETS} ${${dependency}_LIBRARIES})
+    endif()
+  endforeach()
+endfunction()
+
 add_compile_options(-std=c++17)
 
 find_package(ament_cmake REQUIRED)
@@ -65,24 +79,24 @@ install(DIRECTORY config
 )
 
 add_library(quadruped_controller SHARED src/quadruped_controller.cpp)
-ament_target_dependencies(quadruped_controller ${dependencies})
+link_dependencies(quadruped_controller ${dependencies})
 add_executable(quadruped_controller_node src/quadruped_controller_node.cpp)
 target_link_libraries(quadruped_controller_node quadruped_controller)
-ament_target_dependencies(quadruped_controller_node ${dependencies})
+link_dependencies(quadruped_controller_node ${dependencies})
 
 
 add_library(message_relay SHARED src/message_relay.cpp)
-ament_target_dependencies(message_relay ${dependencies})
+link_dependencies(message_relay ${dependencies})
 add_executable(message_relay_node src/message_relay_node.cpp)
 target_link_libraries(message_relay_node message_relay)
-ament_target_dependencies(message_relay_node ${dependencies})
+link_dependencies(message_relay_node ${dependencies})
 
 
 add_library(state_estimation SHARED src/state_estimation.cpp)
-ament_target_dependencies(state_estimation ${dependencies})
+link_dependencies(state_estimation ${dependencies})
 add_executable(state_estimation_node src/state_estimation_node.cpp)
 target_link_libraries(state_estimation_node state_estimation)
-ament_target_dependencies(state_estimation_node ${dependencies})
+link_dependencies(state_estimation_node ${dependencies})
 
 
 install(TARGETS 
